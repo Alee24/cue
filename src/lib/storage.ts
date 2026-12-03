@@ -3,6 +3,7 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
+  CreateBucketCommand,
 } from "@aws-sdk/client-s3";
 import { promises as fs } from "fs";
 import path from "path";
@@ -29,14 +30,26 @@ export async function uploadObject(
 ): Promise<string> {
   try {
     const client = getS3Client();
-    await client.send(
-      new PutObjectCommand({
-        Bucket: S3_BUCKET,
-        Key: key,
-        Body: body,
-        ContentType: contentType,
-      })
-    );
+    try {
+      await client.send(
+        new PutObjectCommand({
+          Bucket: S3_BUCKET,
+          Key: key,
+          Body: body,
+          ContentType: contentType,
+        })
+      );
+    } catch {
+      await client.send(new CreateBucketCommand({ Bucket: S3_BUCKET })).catch(() => {});
+      await client.send(
+        new PutObjectCommand({
+          Bucket: S3_BUCKET,
+          Key: key,
+          Body: body,
+          ContentType: contentType,
+        })
+      );
+    }
     return key;
   } catch {
     const fullPath = path.join(LOCAL_FALLBACK_DIR, key);
