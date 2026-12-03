@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-commission_secret}
       POSTGRES_DB: ${POSTGRES_DB:-commission_portal}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${PG_HOST_PORT:-54321}:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
     container_name: commission-portal-redis
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "127.0.0.1:${REDIS_HOST_PORT:-54322}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -40,8 +40,8 @@ services:
       RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin_secret}
       RUSTFS_CONSOLE_ENABLE: "true"
     ports:
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:${S3_API_HOST_PORT:-54323}:9000"
+      - "127.0.0.1:${S3_CONSOLE_HOST_PORT:-54324}:9001"
     volumes:
       - minio_data:/data
     healthcheck:
