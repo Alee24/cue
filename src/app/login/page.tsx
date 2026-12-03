@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { ShieldCheck, Lock, Mail, ArrowRight } from "lucide-react";
+import { Lock, Mail, ArrowRight } from "lucide-react";
 import { Button, Card, Input, Label } from "@/components/ui/primitives";
 import { toast } from "sonner";
 
@@ -54,8 +54,8 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12 dark:bg-slate-950">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-sky-700 text-white shadow-md dark:bg-sky-500 dark:text-slate-950">
-            <ShieldCheck className="h-7 w-7" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-600 text-white text-2xl font-bold shadow-md">
+            C
           </div>
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             Commission Portal

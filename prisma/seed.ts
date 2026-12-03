@@ -510,6 +510,21 @@ async function main() {
     });
   }
 
+  await prisma.systemSetting.upsert({
+    where: { id: "default" },
+    update: {},
+    create: {
+      id: "default",
+      systemName: "Commission Portal",
+      iconLetter: "C",
+      iconBgColor: "#16a34a",
+      primaryColor: "#0f4c81",
+      accentColor: "#0ea5e9",
+      defaultTheme: "light",
+      allowDataSubmission: true,
+    },
+  });
+
   console.log("Commission Portal seed completed successfully.");
 }
 

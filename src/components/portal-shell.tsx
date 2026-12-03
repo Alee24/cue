@@ -24,8 +24,9 @@ import {
   Menu,
   Moon,
   Settings,
-  ShieldCheck,
   Sun,
+  Wallet,
+  Shield,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -41,24 +42,66 @@ interface NavGroup {
   id: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
+  roles?: Role[];
   items: NavItem[];
 }
 
 const NAV_GROUPS: NavGroup[] = [
   {
     id: "hub",
-    label: "Service Hub",
+    label: "Dashboard & Hub",
     icon: Home,
     items: [
-      { label: "Portal Home", href: "/" },
+      { label: "Role Dashboard", href: "/" },
       { label: "Commission HQ Help", href: "/help" },
       { label: "Account Settings", href: "/settings" },
+    ],
+  },
+  {
+    id: "admin",
+    label: "System Admin",
+    icon: Shield,
+    roles: [Role.SYSTEM_ADMIN],
+    items: [
+      { label: "Admin Overview", href: "/admin" },
+      { label: "Branding & Theme", href: "/admin/settings" },
+      { label: "Allow/Deny Submissions", href: "/admin/submissions" },
+      { label: "Broadcast Communication", href: "/admin/communications" },
+      { label: "Users & Account Requests", href: "/admin/users" },
+    ],
+  },
+  {
+    id: "finance",
+    label: "Finance & Billing",
+    icon: Wallet,
+    roles: [Role.FINANCE_OFFICER, Role.SYSTEM_ADMIN],
+    items: [
+      { label: "All Payment Details", href: "/finance" },
+      { label: "Programme Payments", href: "/accreditation/programme/payments" },
+      { label: "Institutional Payments", href: "/accreditation/institution/payments" },
+      { label: "Audit Payments (Inst)", href: "/quality-audit/institution/sar/submitted" },
+      { label: "Audit Payments (Prog)", href: "/quality-audit/programme/sar/submitted" },
+    ],
+  },
+  {
+    id: "approver",
+    label: "VC / Approver",
+    icon: ClipboardCheck,
+    roles: [Role.INSTITUTION_APPROVER],
+    items: [
+      { label: "Data Batch Approvals", href: "/data-submission/approvals" },
+      { label: "Quality Audit Approvals", href: "/quality-audit/approvals" },
+      { label: "University Communications", href: "/data-submission/invitations" },
+      { label: "Programme Bills", href: "/accreditation/programme/payments" },
+      { label: "Institutional Bills", href: "/accreditation/institution/payments" },
+      { label: "Audit Bills", href: "/quality-audit/institution/sar/submitted" },
     ],
   },
   {
     id: "profile",
     label: "Institution Profile",
     icon: Building2,
+    roles: [Role.DATA_OFFICER, Role.INSTITUTION_APPROVER, Role.SYSTEM_ADMIN],
     items: [
       { label: "General & VC Details", href: "/profile/general" },
       { label: "Vision, Mission & Objectives", href: "/profile/vision-mission" },
@@ -80,6 +123,7 @@ const NAV_GROUPS: NavGroup[] = [
     id: "data",
     label: "Data Submission",
     icon: FileSpreadsheet,
+    roles: [Role.DATA_OFFICER, Role.SYSTEM_ADMIN],
     items: [
       { label: "Data Dashboard", href: "/data-submission" },
       { label: "Approval Requests", href: "/data-submission/approvals" },
@@ -103,6 +147,7 @@ const NAV_GROUPS: NavGroup[] = [
     id: "accreditation",
     label: "Accreditation",
     icon: Award,
+    roles: [Role.DATA_OFFICER, Role.COMMISSION_REVIEWER, Role.SYSTEM_ADMIN],
     items: [
       { label: "Accreditation Dashboard", href: "/accreditation" },
       { label: "Prog: Apply", href: "/accreditation/programme/apply" },
@@ -130,6 +175,7 @@ const NAV_GROUPS: NavGroup[] = [
     id: "audit",
     label: "Quality Audit",
     icon: ClipboardCheck,
+    roles: [Role.DATA_OFFICER, Role.COMMISSION_REVIEWER, Role.SYSTEM_ADMIN],
     items: [
       { label: "Audit Dashboard", href: "/quality-audit" },
       { label: "Internal Approvals", href: "/quality-audit/approvals" },
@@ -153,6 +199,7 @@ const NAV_GROUPS: NavGroup[] = [
     id: "codes",
     label: "Reference Codes",
     icon: Database,
+    roles: [Role.DATA_OFFICER, Role.COMMISSION_REVIEWER, Role.SYSTEM_ADMIN],
     items: [
       { label: "Programmes", href: "/codes/programmes" },
       { label: "Programme Domains", href: "/codes/domains" },
@@ -202,6 +249,13 @@ export function PortalShell({
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [bellOpen, setBellOpen] = React.useState(false);
   const [notifications, setNotifications] = React.useState<NotificationItem[]>([]);
+  const [branding, setBranding] = React.useState({
+    systemName: "Commission Portal",
+    iconLetter: "C",
+    iconBgColor: "#16a34a",
+    primaryColor: "#0f4c81",
+    accentColor: "#0ea5e9",
+  });
 
   const user = session?.user as
     | {
@@ -213,10 +267,17 @@ export function PortalShell({
       }
     | undefined;
 
+  const visibleGroups = React.useMemo(() => {
+    if (!user?.role) return NAV_GROUPS;
+    return NAV_GROUPS.filter((g) => !g.roles || g.roles.includes(user.role!));
+  }, [user?.role]);
+
   const activeGroupId = React.useMemo(() => {
-    for (const g of NAV_GROUPS) {
+    for (const g of visibleGroups) {
       if (g.items.some((item) => item.href === pathname)) return g.id;
     }
+    if (pathname.startsWith("/admin")) return "admin";
+    if (pathname.startsWith("/finance")) return "finance";
     if (pathname.startsWith("/profile") || pathname === "/programmes" || pathname === "/campuses") return "profile";
     if (pathname.startsWith("/data-submission")) return "data";
     if (pathname.startsWith("/accreditation")) return "accreditation";
@@ -224,7 +285,7 @@ export function PortalShell({
     if (pathname.startsWith("/codes")) return "codes";
     if (pathname.startsWith("/helpdesk")) return "helpdesk";
     return "hub";
-  }, [pathname]);
+  }, [pathname, visibleGroups]);
 
   const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>({
     [activeGroupId]: true,
@@ -250,6 +311,16 @@ export function PortalShell({
     if (session?.user) {
       fetchNotifications();
     }
+    fetch("/api/system-settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { setting?: typeof branding } | null) => {
+        if (d?.setting) {
+          setBranding(d.setting);
+          document.documentElement.style.setProperty("--primary", d.setting.primaryColor);
+          document.documentElement.style.setProperty("--accent", d.setting.accentColor);
+        }
+      })
+      .catch(() => {});
   }, [session?.user, fetchNotifications]);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
@@ -267,12 +338,15 @@ export function PortalShell({
     <div className="flex h-full flex-col bg-slate-950 text-slate-100">
       <div className="flex h-16 items-center justify-between border-b border-slate-800 px-4">
         <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-slate-950 font-bold">
-            <ShieldCheck className="h-5 w-5" />
+          <div
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white text-lg font-bold shadow-sm"
+            style={{ backgroundColor: branding.iconBgColor }}
+          >
+            {branding.iconLetter}
           </div>
           {!collapsed && (
             <div className="truncate">
-              <div className="text-sm font-bold tracking-tight text-white">Commission Portal</div>
+              <div className="text-sm font-bold tracking-tight text-white">{branding.systemName}</div>
               <div className="text-[11px] text-slate-400">Regulatory Hub</div>
             </div>
           )}
@@ -308,7 +382,7 @@ export function PortalShell({
       )}
 
       <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-1" aria-label="Sidebar navigation">
-        {NAV_GROUPS.map((group) => {
+        {visibleGroups.map((group) => {
           const Icon = group.icon;
           const isOpen = openGroups[group.id] ?? false;
           return (

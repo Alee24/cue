@@ -734,3 +734,17 @@ model QualityAudit {
 
   @@index([institutionId, scope, status])
 }
+
+model SystemSetting {
+  id                  String   @id @default("default")
+  systemName          String   @default("Commission Portal")
+  iconLetter          String   @default("C")
+  iconBgColor         String   @default("#16a34a")
+  primaryColor        String   @default("#0f4c81")
+  accentColor         String   @default("#0ea5e9")
+  defaultTheme        String   @default("light")
+  allowDataSubmission Boolean  @default(true)
+  updatedAt           DateTime @updatedAt
+  updatedBy           String?
+}
+

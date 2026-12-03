@@ -10,6 +10,14 @@ export async function POST(req: Request) {
   const { error, user } = await requireApiAuth();
   if (error || !user) return error!;
 
+  const setting = await prisma.systemSetting.findUnique({ where: { id: "default" } });
+  if (setting && !setting.allowDataSubmission) {
+    return NextResponse.json(
+      { error: "Data submission is currently closed by the System Administrator." },
+      { status: 403 }
+    );
+  }
+
   const formData = await req.formData().catch(() => null);
   if (!formData) return NextResponse.json({ error: "Multipart form required." }, { status: 400 });
 
