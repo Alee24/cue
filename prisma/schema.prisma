@@ -1,0 +1,736 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  DATA_OFFICER
+  INSTITUTION_APPROVER
+  COMMISSION_REVIEWER
+  FINANCE_OFFICER
+  SYSTEM_ADMIN
+}
+
+enum SponsorType {
+  GOVERNMENT
+  INDIVIDUAL
+  NON_GOVERNMENT_ORGANIZATION
+  RELIGIOUS_ORGANIZATION
+}
+
+enum ApprovalStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum TicketStatus {
+  SUBMITTED
+  IN_REVIEW
+  RESOLVED
+}
+
+enum AccreditationStage {
+  COMPLETENESS
+  PEER_REVIEW
+  VERIFICATION
+  BOARD_APPROVAL
+  COMPLETED
+  RETURNED
+}
+
+enum PaymentStatus {
+  PENDING
+  INVOICED
+  PAID
+}
+
+enum AuditScope {
+  INSTITUTIONAL
+  PROGRAMME
+}
+
+enum AuditStatus {
+  DRAFT
+  SUBMITTED
+  FACTUAL_ERRORS
+  ROADMAP_OPEN
+  COMPLETED
+  RESUBMIT
+}
+
+model Institution {
+  id              String      @id @default(cuid())
+  code            String      @unique
+  name            String
+  authorityStatus String      @default("Chartered University")
+  sponsorType     SponsorType @default(GOVERNMENT)
+  email           String
+  phone           String
+  postalAddress   String
+  postalCode      String
+  countyCode      String
+  constituency    String
+  town            String
+
+  vcName          String
+  vcQualification String
+  vcDomain        String
+  vcEmail         String
+  vcPhone         String
+
+  vision          String?     @db.Text
+  mission         String?     @db.Text
+  objectives      String?     @db.Text
+  history         String?     @db.Text
+  niche           String?     @db.Text
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  createdBy       String?
+  updatedBy       String?
+  deletedAt       DateTime?
+
+  users                    User[]
+  milestones               Milestone[]
+  affiliations             Affiliation[]
+  schools                  School[]
+  departments              Department[]
+  sponsors                 Sponsor[]
+  organograms              Organogram[]
+  chancellors              Chancellor[]
+  viceChancellors          ViceChancellor[]
+  campuses                 Campus[]
+  programmes               Programme[]
+  tickets                  HelpDeskTicket[]
+  dataBatches              DataBatch[]
+  amendments               DataAmendmentRequest[]
+  students                 StudentRecord[]
+  staff                    StaffRecord[]
+  publications             PublicationRecord[]
+  graduations              GraduationRecord[]
+  disciplines              DisciplineRecord[]
+  resources                ResourceRecord[]
+  appeals                  AppealRecord[]
+  programmeAccreditations  ProgrammeAccreditation[]
+  institutionalAccreditations InstitutionalAccreditation[]
+  qualityAudits            QualityAudit[]
+
+  @@index([code])
+  @@index([deletedAt])
+}
+
+model User {
+  id             String       @id @default(cuid())
+  email          String       @unique
+  passwordHash   String
+  fullName       String
+  role           Role         @default(DATA_OFFICER)
+  institutionId  String?
+  institution    Institution? @relation(fields: [institutionId], references: [id])
+  isActive       Boolean      @default(true)
+  resetToken     String?
+  resetExpiresAt DateTime?
+
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  createdBy      String?
+  updatedBy      String?
+  deletedAt      DateTime?
+
+  notifications  Notification[]
+  tickets        HelpDeskTicket[]
+  auditLogs      AuditLog[]
+
+  @@index([email])
+  @@index([institutionId, role])
+}
+
+model AccountRequest {
+  id              String         @id @default(cuid())
+  institutionName String
+  fullName        String
+  email           String
+  requestedRole   Role
+  letterFileKey   String?
+  letterFileName  String?
+  status          ApprovalStatus @default(PENDING_APPROVAL)
+  reviewedBy      String?
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  createdBy       String?
+  updatedBy       String?
+  deletedAt       DateTime?
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  link      String?
+  category  String    @default("SYSTEM")
+  isRead    Boolean   @default(false)
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([userId, isRead])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+model Milestone {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  year          Int
+  milestone     String      @db.Text
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  createdBy     String?
+  updatedBy     String?
+  deletedAt     DateTime?
+
+  @@index([institutionId, year])
+}
+
+model Affiliation {
+  id               String      @id @default(cuid())
+  institutionId    String
+  institution      Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  organisationName String
+  country          String
+  description      String      @db.Text
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  createdBy        String?
+  updatedBy        String?
+  deletedAt        DateTime?
+
+  @@index([institutionId])
+}
+
+model School {
+  id            String       @id @default(cuid())
+  institutionId String
+  institution   Institution  @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name          String
+  departments   Department[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  createdBy     String?
+  updatedBy     String?
+  deletedAt     DateTime?
+
+  @@index([institutionId])
+}
+
+model Department {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  schoolId      String
+  school        School      @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  name          String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  createdBy     String?
+  updatedBy     String?
+  deletedAt     DateTime?
+
+  @@index([institutionId, schoolId])
+}
+
+model Sponsor {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name          String
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  createdBy     String?
+  updatedBy     String?
+  deletedAt     DateTime?
+
+  @@index([institutionId])
+}
+
+model Organogram {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  title         String
+  fileKey       String
+  fileName      String
+  fileSize      Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  createdBy     String?
+  updatedBy     String?
+  deletedAt     DateTime?
+
+  @@index([institutionId])
+}
+
+model Chancellor {
+  id                   String      @id @default(cuid())
+  institutionId        String
+  institution          Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name                 String
+  highestQualification String
+  appointmentDate      DateTime
+  nationality          String
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+  createdBy            String?
+  updatedBy            String?
+  deletedAt            DateTime?
+
+  @@index([institutionId])
+}
+
+model ViceChancellor {
+  id                   String      @id @default(cuid())
+  institutionId        String
+  institution          Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  name                 String
+  highestQualification String
+  firstAppointmentDate DateTime
+  yearsServed          Int
+  nationality          String
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+  createdBy            String?
+  updatedBy            String?
+  deletedAt            DateTime?
+
+  @@index([institutionId])
+}
+
+model Campus {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code          String
+  name          String
+  location      String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  createdBy     String?
+  updatedBy     String?
+  deletedAt     DateTime?
+
+  @@unique([institutionId, code])
+  @@index([institutionId])
+}
+
+model Programme {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  code          String
+  description   String
+  level         String
+  domainCode    String?
+  isAccredited  Boolean     @default(true)
+  isTerminated  Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  createdBy     String?
+  updatedBy     String?
+  deletedAt     DateTime?
+
+  @@unique([institutionId, code])
+  @@index([institutionId, isAccredited, isTerminated])
+}
+
+model HelpDeskTicket {
+  id               String       @id @default(cuid())
+  institutionId    String?
+  institution      Institution? @relation(fields: [institutionId], references: [id])
+  userId           String?
+  user             User?        @relation(fields: [userId], references: [id])
+  module           String       @default("GLOBAL")
+  senderName       String
+  senderEmail      String
+  ticketDate       String
+  ticketTime       String
+  category         String
+  description      String       @db.Text
+  evidenceFileKey  String?
+  evidenceFileName String?
+  resolution       String?      @db.Text
+  status           TicketStatus @default(SUBMITTED)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  createdBy        String?
+  updatedBy        String?
+  deletedAt        DateTime?
+
+  @@index([institutionId, status, module])
+}
+
+model ReferenceCode {
+  id        String    @id @default(cuid())
+  category  String
+  code      String
+  name      String
+  extra     String?
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@unique([category, code])
+  @@index([category])
+}
+
+model DataInvitation {
+  id             String              @id @default(cuid())
+  noticeNo       String              @unique
+  description    String
+  invitationDate DateTime
+  startDate      DateTime
+  endDate        DateTime
+  letterFileKey  String?
+  isActive       Boolean             @default(true)
+  datasets       InvitationDataset[]
+  batches        DataBatch[]
+  amendments     DataAmendmentRequest[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  createdBy      String?
+  updatedBy      String?
+  deletedAt      DateTime?
+}
+
+model InvitationDataset {
+  id           String         @id @default(cuid())
+  invitationId String
+  invitation   DataInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  datasetId    String
+  description  String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([invitationId])
+}
+
+model DataBatch {
+  id              String          @id @default(cuid())
+  institutionId   String
+  institution     Institution     @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  invitationId    String?
+  invitation      DataInvitation? @relation(fields: [invitationId], references: [id])
+  datasetType     String
+  fileName        String
+  fileKey         String
+  rowCount        Int             @default(0)
+  status          ApprovalStatus  @default(PENDING_APPROVAL)
+  rejectionReason String?         @db.Text
+  submittedBy     String?
+  approvedBy      String?
+  sentOn          DateTime        @default(now())
+  previewData     Json?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  createdBy       String?
+  updatedBy       String?
+  deletedAt       DateTime?
+
+  @@index([institutionId, status, datasetType])
+}
+
+model DataAmendmentRequest {
+  id            String         @id @default(cuid())
+  institutionId String
+  institution   Institution    @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  invitationId  String
+  invitation    DataInvitation @relation(fields: [invitationId], references: [id])
+  description   String
+  datasets      Json
+  justification String         @db.Text
+  status        ApprovalStatus @default(PENDING_APPROVAL)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  createdBy     String?
+  updatedBy     String?
+  deletedAt     DateTime?
+
+  @@index([institutionId, status])
+}
+
+model StudentRecord {
+  id             String      @id @default(cuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  admissionNo    String
+  fullName       String
+  gender         String
+  ethnicity      String
+  programmeCode  String
+  programmeLevel String
+  sponsorship    String
+  sponsorName    String
+  enrollmentYear Int
+  campusCode     String
+  status         String      @default("Active")
+  residence      String      @default("Non-Resident")
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  createdBy      String?
+  updatedBy      String?
+  deletedAt      DateTime?
+
+  @@unique([institutionId, admissionNo])
+  @@index([institutionId, enrollmentYear, gender])
+}
+
+model StaffRecord {
+  id                   String      @id @default(cuid())
+  institutionId        String
+  institution          Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  isTeaching           Boolean     @default(true)
+  payrollNo            String
+  fullName             String
+  campusCode           String
+  appointmentDate      DateTime
+  highestQualification String
+  rankCode             String
+  domainCode           String?
+  disabilityCode       String      @default("NONE")
+  termsOfService       String      @default("Permanent")
+  partTimeCategory     String?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+  createdBy            String?
+  updatedBy            String?
+  deletedAt            DateTime?
+
+  @@unique([institutionId, payrollNo])
+  @@index([institutionId, isTeaching])
+}
+
+model PublicationRecord {
+  id              String      @id @default(cuid())
+  institutionId   String
+  institution     Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  ownerType       String      // STAFF | STUDENT
+  recordType      String      // PUBLICATION | INNOVATION
+  title           String
+  author          String
+  campusCode      String
+  publicationType String
+  publisher       String
+  year            Int
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  createdBy       String?
+  updatedBy       String?
+  deletedAt       DateTime?
+
+  @@index([institutionId, ownerType, recordType])
+}
+
+model GraduationRecord {
+  id             String      @id @default(cuid())
+  institutionId  String
+  institution    Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  admissionNo    String
+  studentName    String
+  programme      String
+  award          String
+  graduationDate DateTime
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  createdBy      String?
+  updatedBy      String?
+  deletedAt      DateTime?
+
+  @@index([institutionId])
+}
+
+model DisciplineRecord {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  caseRefNo     String
+  studentId     String
+  studentName   String
+  description   String      @db.Text
+  caseDate      DateTime
+  verdict       String
+  verdictDate   DateTime
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  createdBy     String?
+  updatedBy     String?
+  deletedAt     DateTime?
+
+  @@index([institutionId, caseRefNo])
+}
+
+model ResourceRecord {
+  id            String      @id @default(cuid())
+  institutionId String
+  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  resourceId    String
+  name          String
+  resourceType  String
+  location      String
+  capacity      Int
+  isShared      Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  createdBy     String?
+  updatedBy     String?
+  deletedAt     DateTime?
+
+  @@index([institutionId, resourceId])
+}
+
+model AppealRecord {
+  id                  String      @id @default(cuid())
+  institutionId       String
+  institution         Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  caseRefNo           String
+  studentIdOrPassport String
+  admissionNo         String
+  firstName           String
+  middleName          String?
+  lastName            String
+  caseDescription     String      @db.Text
+  caseDate            DateTime
+  verdict             String
+  verdictDate         DateTime
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+  createdBy           String?
+  updatedBy           String?
+  deletedAt           DateTime?
+
+  @@index([institutionId, caseRefNo])
+}
+
+model ProgrammeAccreditation {
+  id                       String             @id @default(cuid())
+  institutionId            String
+  institution              Institution        @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  accreditationNo          String             @unique
+  campusCode               String
+  programmeName            String
+  domainCode               String
+  level                    String
+  stage                    AccreditationStage @default(COMPLETENESS)
+  status                   ApprovalStatus     @default(DRAFT)
+  paymentStatus            PaymentStatus      @default(PENDING)
+  feeAmount                Int                @default(320000)
+  proformaFileKey          String?
+  feedbackReport           String?            @db.Text
+  pendingActionTab         String?            // COMPLETENESS | CURRICULUM | VERIFICATION
+  needsAssessmentDone      Boolean            @default(false)
+  senateMinutesAttached    Boolean            @default(false)
+  professionalBodyAttached Boolean            @default(false)
+  resourceAppendixAttached Boolean            @default(false)
+  feeProofAttached         Boolean            @default(false)
+  submittedAt              DateTime?
+  completedAt              DateTime?
+  createdAt                DateTime           @default(now())
+  updatedAt                DateTime           @updatedAt
+  createdBy                String?
+  updatedBy                String?
+  deletedAt                DateTime?
+
+  @@index([institutionId, status, stage])
+}
+
+model InstitutionalAccreditation {
+  id                 String             @id @default(cuid())
+  institutionId      String
+  institution        Institution        @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  accreditationNo    String             @unique
+  accreditationCode  String
+  institutionType    String
+  institutionName    String
+  location           String
+  sponsor            String
+  tierName           String
+  feeAmount          Int
+  stage              AccreditationStage @default(COMPLETENESS)
+  status             ApprovalStatus     @default(DRAFT)
+  paymentStatus      PaymentStatus      @default(PENDING)
+  proformaFileKey    String?
+  feedbackReport     String?            @db.Text
+  pendingActionTab   String?            // COMPLETENESS | PEER_REVIEW | VERIFICATION
+  technicalReportNo  String?
+  technicalReportKey String?
+  recommendation     String?            @db.Text
+  isAnnualReview     Boolean            @default(false)
+  isRevisit          Boolean            @default(false)
+  submittedAt        DateTime?
+  completedAt        DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  createdBy          String?
+  updatedBy          String?
+  deletedAt          DateTime?
+
+  @@index([institutionId, status, stage])
+}
+
+model QualityAudit {
+  id                String         @id @default(cuid())
+  institutionId     String
+  institution       Institution    @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  scope             AuditScope
+  sarNo             String         @unique
+  engagementNo      String
+  description       String
+  auditType         String
+  plannedStartDate  DateTime
+  plannedEndDate    DateTime
+  auditStartDate    DateTime?
+  auditEndDate      DateTime?
+  enrolledStudents  Int            @default(0)
+  baseFee           Int
+  perStudentFee     Int            @default(1000)
+  totalFee          Int
+  paymentStatus     PaymentStatus  @default(PENDING)
+  status            AuditStatus    @default(DRAFT)
+  approvalStatus    ApprovalStatus @default(PENDING_APPROVAL)
+  criteriaResponses Json?
+  sarFileKey        String?
+  finalReportKey    String?
+  factualErrors     Json?
+  roadmapResponses  Json?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  createdBy         String?
+  updatedBy         String?
+  deletedAt         DateTime?
+
+  @@index([institutionId, scope, status])
+}

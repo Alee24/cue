@@ -1,103 +1,103 @@
-import Image from "next/image";
+import Link from "next/link";
+import { PortalShell } from "@/components/portal-shell";
+import { Card } from "@/components/ui/primitives";
+import {
+  Award,
+  Building2,
+  ClipboardCheck,
+  Database,
+  FileSpreadsheet,
+  LifeBuoy,
+  ArrowRight,
+} from "lucide-react";
 
-export default function Home() {
+const MODULES = [
+  {
+    title: "Data Submission",
+    description:
+      "Manage institutional data collection invitations, upload validated Excel datasets, track approvals, and explore 9 interactive analytics charts.",
+    href: "/data-submission",
+    icon: FileSpreadsheet,
+    accent: "text-sky-600 bg-sky-50 dark:bg-sky-950/50 dark:text-sky-400",
+  },
+  {
+    title: "Accreditation",
+    description:
+      "Submit programme and institutional accreditation applications, track 5-stage review progress, manage proforma invoices, and resolve pending actions.",
+    href: "/accreditation",
+    icon: Award,
+    accent: "text-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 dark:text-emerald-400",
+  },
+  {
+    title: "Quality Audit",
+    description:
+      "Complete 17-point institutional and 18-point programme Self-Assessment Reports (SAR), address factual errors, and submit corrective action roadmaps.",
+    href: "/quality-audit",
+    icon: ClipboardCheck,
+    accent: "text-amber-600 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-400",
+  },
+];
+
+const QUICK_LINKS = [
+  { label: "Institution Profile", href: "/profile/general", icon: Building2 },
+  { label: "System Reference Codes", href: "/codes/programmes", icon: Database },
+  { label: "Help Desk & Support", href: "/helpdesk/new", icon: LifeBuoy },
+];
+
+export default function ServiceHubPage() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <PortalShell
+      title="Service Hub"
+      subtitle="Commission Portal — Unified Higher Education Regulatory Workspace"
+    >
+      <div className="space-y-8">
+        <div className="grid gap-6 md:grid-cols-3">
+          {MODULES.map((m) => {
+            const Icon = m.icon;
+            return (
+              <Link key={m.href} href={m.href} className="group">
+                <Card className="h-full p-6 transition-all hover:border-sky-500 hover:shadow-md flex flex-col justify-between">
+                  <div>
+                    <div
+                      className={`inline-flex h-12 w-12 items-center justify-center rounded-xl ${m.accent}`}
+                    >
+                      <Icon className="h-6 w-6" />
+                    </div>
+                    <h2 className="mt-4 text-xl font-bold text-slate-900 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-400">
+                      {m.title}
+                    </h2>
+                    <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                      {m.description}
+                    </p>
+                  </div>
+                  <div className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-sky-700 dark:text-sky-400">
+                    Open Module <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </Card>
+              </Link>
+            );
+          })}
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+
+        <div>
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+            Institutional Utilities
+          </h3>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {QUICK_LINKS.map((q) => {
+              const Icon = q.icon;
+              return (
+                <Link key={q.href} href={q.href}>
+                  <Card className="p-4 flex items-center gap-3 hover:border-sky-400 transition-colors">
+                    <Icon className="h-5 w-5 text-sky-600 dark:text-sky-400" />
+                    <span className="text-sm font-medium">{q.label}</span>
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </PortalShell>
   );
 }
